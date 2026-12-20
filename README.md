@@ -26,7 +26,16 @@ New-Item -ItemType Directory -Path $sessionDir -Force | Out-Null
 & 'C:\xampp\php\php.exe' -d "session.save_path=$sessionDir" -S 127.0.0.1:8000 -t public
 ```
 
-Use the administrator credentials from the project brief. Sign in, add a contact assigned to yourself, and verify that it appears under **All Contacts**, its type filter, and **Assigned to me**.
+## Demo logins
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Seeded Admin | `admin@project2.com` | `password123` |
+| Demo Member | `main.member@example.test` | `MainMember9` |
+
+Importing `schema.sql` creates the Admin account. On a fresh setup, sign in as Admin and go to **Users → Add User** to create the demo Member. Enter `Main` as the first name and `Member` as the last name, use the email and password above, and select the **Member** role.
+
+Sign in, add a contact assigned to yourself, and verify that it appears under **All Contacts**, its type filter, and **Assigned to me**.
 
 ## Contact details
 
