@@ -8,6 +8,35 @@ const CONTACT_FILTERS = [
     'assigned' => 'Assigned to me',
 ];
 
+function contactId(mixed $value): int
+{
+    $id = is_string($value) ? filter_var($value, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 4294967295],
+    ]) : false;
+    if ($id === false) {
+        throw new InvalidArgumentException('Invalid contact ID.');
+    }
+    return $id;
+}
+
+function findContact(int $id): array
+{
+    $statement = database()->prepare(
+        "SELECT c.*, CONCAT(assignee.firstname, ' ', assignee.lastname) AS assignee,
+                CONCAT(creator.firstname, ' ', creator.lastname) AS creator
+         FROM contacts c
+         JOIN users assignee ON assignee.id = c.assigned_to
+         JOIN users creator ON creator.id = c.created_by
+         WHERE c.id = :id"
+    );
+    $statement->execute(['id' => $id]);
+    $contact = $statement->fetch();
+    if (!$contact) {
+        throw new OutOfBoundsException('Contact not found.');
+    }
+    return $contact;
+}
+
 function listContacts(string $filter, int $userId): array
 {
     [$where, $parameters] = match ($filter) {

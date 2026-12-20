@@ -147,6 +147,23 @@ if ($view === 'users') {
     }
 }
 
+if ($signedIn && $view === 'contact') {
+    $contactError = '';
+    try {
+        $contact = findContact(contactId($_GET['id'] ?? null));
+    } catch (InvalidArgumentException $error) {
+        http_response_code(400);
+        $contactError = $error->getMessage();
+    } catch (OutOfBoundsException $error) {
+        http_response_code(404);
+        $contactError = $error->getMessage();
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        http_response_code(500);
+        $contactError = 'Could not load the contact. Try again.';
+    }
+}
+
 if ($signedIn && $view === 'dashboard') {
     $contactFilter = $_GET['filter'] ?? 'all';
     if (!is_string($contactFilter) || !isset(CONTACT_FILTERS[$contactFilter])) {
@@ -200,8 +217,10 @@ if ($signedIn && $view === 'dashboard') {
                 <?php elseif ($view === 'access-denied'): ?>
                     <h2 id="screen-title">Access denied</h2>
                     <p>Administrator access is required to manage users.</p>
-                <?php elseif ($view === 'contact' || $view === 'new-contact'): ?>
-                    <h2 id="screen-title"><?= $view === 'contact' ? 'Contact Details' : 'New Contact' ?></h2>
+                <?php elseif ($view === 'contact'): ?>
+                    <?php require dirname(__DIR__) . '/app/views/contact.php'; ?>
+                <?php elseif ($view === 'new-contact'): ?>
+                    <h2 id="screen-title">New Contact</h2>
                     <p>This screen is under development.</p>
                     <a class="text-link" href="index.php" data-view>Back to Dashboard</a>
                 <?php else: ?>
