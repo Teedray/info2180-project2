@@ -3,7 +3,7 @@
     <a class="text-link" href="index.php?view=users" data-view>Back to Users</a>
 </header>
 
-<form id="add-user-form" class="user-form" method="post" action="index.php">
+<form id="add-user-form" class="record-form" method="post" action="index.php" data-ajax>
     <input type="hidden" name="action" value="add-user">
     <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
 

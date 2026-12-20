@@ -76,7 +76,7 @@ window.addEventListener('popstate', () => {
 
 screen.addEventListener('submit', async (event) => {
     const form = event.target;
-    if (!form.matches('#login-form, #logout-form, #add-user-form')) {
+    if (!form.matches('form[data-ajax]')) {
         return;
     }
 

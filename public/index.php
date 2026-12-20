@@ -45,6 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $signedIn ? 'Administrator access is required.' : 'Sign in to continue.'
         );
     }
+    if ($action === 'add-contact' && !$signedIn) {
+        reply(401, 'Sign in to continue.');
+    }
 
     $token = $_POST['csrf_token'] ?? '';
     if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
@@ -85,6 +88,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         reply(201, 'User added successfully.', 'index.php?view=users');
+    }
+
+    if ($action === 'add-contact') {
+        try {
+            createContact($_POST, (int) $_SESSION['user_id']);
+        } catch (InvalidArgumentException $error) {
+            reply(422, $error->getMessage());
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            reply(500, 'Could not add the contact. Try again.');
+        }
+
+        reply(201, 'Contact added successfully.', 'index.php');
     }
 
     if ($action !== 'login') {
@@ -136,13 +152,15 @@ if (in_array($view, ['contact', 'new-contact'], true) && !$signedIn) {
     http_response_code(401);
 }
 
-if ($view === 'users') {
+if ($view === 'users' || ($signedIn && $view === 'new-contact')) {
     $usersError = '';
     try {
         $users = listUsers();
     } catch (PDOException $error) {
         error_log($error->getMessage());
-        $usersError = 'Could not load the Users list. Try again.';
+        $usersError = $view === 'new-contact'
+            ? 'Could not load the users for assignment. Try again.'
+            : 'Could not load the Users list. Try again.';
         http_response_code(500);
     }
 }
@@ -184,7 +202,7 @@ if ($signedIn && $view === 'dashboard') {
                             <a href="index.php?view=users" data-view<?= in_array($view, ['users', 'new-user'], true) ? ' aria-current="page"' : '' ?>>Users</a>
                         <?php endif; ?>
                     </div>
-                    <form id="logout-form" method="post" action="index.php">
+                    <form id="logout-form" method="post" action="index.php" data-ajax>
                         <input type="hidden" name="action" value="logout">
                         <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
                         <button type="submit">Log out</button>
@@ -200,8 +218,10 @@ if ($signedIn && $view === 'dashboard') {
                 <?php elseif ($view === 'access-denied'): ?>
                     <h2 id="screen-title">Access denied</h2>
                     <p>Administrator access is required to manage users.</p>
-                <?php elseif ($view === 'contact' || $view === 'new-contact'): ?>
-                    <h2 id="screen-title"><?= $view === 'contact' ? 'Contact Details' : 'New Contact' ?></h2>
+                <?php elseif ($view === 'new-contact'): ?>
+                    <?php require dirname(__DIR__) . '/app/views/new-contact.php'; ?>
+                <?php elseif ($view === 'contact'): ?>
+                    <h2 id="screen-title">Contact Details</h2>
                     <p>This screen is under development.</p>
                     <a class="text-link" href="index.php" data-view>Back to Dashboard</a>
                 <?php else: ?>
@@ -209,7 +229,7 @@ if ($signedIn && $view === 'dashboard') {
                 <?php endif; ?>
             <?php else: ?>
                 <h2 id="screen-title">Sign in</h2>
-                <form id="login-form" method="post" action="index.php">
+                <form id="login-form" method="post" action="index.php" data-ajax>
                     <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
                     <div class="form-field">
                         <label for="email">Email address</label>

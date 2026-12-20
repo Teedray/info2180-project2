@@ -4,7 +4,7 @@ declare(strict_types=1);
 function listUsers(): array
 {
     return database()->query(
-        'SELECT firstname, lastname, email, role, created_at
+        'SELECT id, firstname, lastname, email, role, created_at
         FROM users ORDER BY created_at DESC, id DESC'
     )->fetchAll();
 }
