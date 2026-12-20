@@ -10,19 +10,19 @@ CREATE TABLE IF NOT EXISTS users (
     lastname VARCHAR(80) NOT NULL,
     password VARCHAR(255) NOT NULL,
     email VARCHAR(254) NOT NULL UNIQUE,
-    role ENUM('Admin', 'Member') NOT NULL DEFAULT 'Member',
+    role VARCHAR(6) NOT NULL DEFAULT 'Member' CHECK (role IN ('Admin', 'Member')),
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS contacts (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    title ENUM('Mr', 'Mrs', 'Ms', 'Dr', 'Prof') NOT NULL,
+    title VARCHAR(4) NOT NULL CHECK (title IN ('Mr', 'Mrs', 'Ms', 'Dr', 'Prof')),
     firstname VARCHAR(80) NOT NULL,
     lastname VARCHAR(80) NOT NULL,
     email VARCHAR(254) NOT NULL,
     telephone VARCHAR(30) NOT NULL,
     company VARCHAR(150) NOT NULL,
-    type ENUM('Sales Lead', 'Support') NOT NULL,
+    type VARCHAR(10) NOT NULL CHECK (type IN ('Sales Lead', 'Support')),
     assigned_to INT UNSIGNED NOT NULL,
     created_by INT UNSIGNED NOT NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
