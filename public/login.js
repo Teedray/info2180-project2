@@ -76,7 +76,7 @@ window.addEventListener('popstate', () => {
 
 screen.addEventListener('submit', async (event) => {
     const form = event.target;
-    if (!form.matches('#login-form, #logout-form, #add-user-form')) {
+    if (!form.matches('#login-form, #logout-form, #add-user-form, [data-contact-action]')) {
         return;
     }
 
@@ -103,6 +103,9 @@ screen.addEventListener('submit', async (event) => {
         }
 
         successMessage = result.message;
+        if (form.matches('[data-contact-action]') && (!form.isConnected || pendingView)) {
+            return;
+        }
         await loadView(result.location ?? window.location.pathname, {
             historyMode: result.location ? 'push' : 'replace',
             message: result.location ? result.message : '',

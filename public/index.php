@@ -39,6 +39,10 @@ function reply(int $status, string $message, ?string $location = null): never
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? 'login';
+    $contactAction = in_array($action, ['assign-contact', 'switch-contact-type'], true);
+    if ($contactAction && !$signedIn) {
+        reply(401, 'Sign in to continue.');
+    }
     if ($action === 'add-user' && !$isAdmin) {
         reply(
             $signedIn ? 403 : 401,
@@ -85,6 +89,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         reply(201, 'User added successfully.', 'index.php?view=users');
+    }
+
+    if ($contactAction) {
+        try {
+            $id = contactId($_POST['contact_id'] ?? null);
+            updateContact($id, $action, (int) $_SESSION['user_id']);
+        } catch (InvalidArgumentException $error) {
+            reply(422, $error->getMessage());
+        } catch (OutOfBoundsException $error) {
+            reply(404, $error->getMessage());
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            reply(500, 'Could not update the contact. Try again.');
+        }
+        $message = $action === 'assign-contact' ? 'Contact assigned to you.' : 'Contact type updated.';
+        reply(200, $message, 'index.php?view=contact&id=' . $id);
     }
 
     if ($action !== 'login') {

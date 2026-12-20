@@ -37,6 +37,24 @@ function findContact(int $id): array
     return $contact;
 }
 
+function updateContact(int $id, string $action, int $userId): void
+{
+    $parameters = ['id' => $id];
+    if ($action === 'assign-contact') {
+        $change = 'assigned_to = :user_id';
+        $parameters['user_id'] = $userId;
+    } else {
+        $change = "type = CASE type WHEN 'Sales Lead' THEN 'Support' ELSE 'Sales Lead' END";
+    }
+    $statement = database()->prepare(
+        'UPDATE contacts SET ' . $change . ', updated_at = CURRENT_TIMESTAMP(6) WHERE id = :id'
+    );
+    $statement->execute($parameters);
+    if ($statement->rowCount() === 0) {
+        findContact($id);
+    }
+}
+
 function listContacts(string $filter, int $userId): array
 {
     [$where, $parameters] = match ($filter) {
