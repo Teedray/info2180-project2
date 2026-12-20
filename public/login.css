@@ -59,7 +59,7 @@ label {
     font-weight: 600;
 }
 
-input, button {
+input, select, button {
     width: 100%;
     min-height: 2.75rem;
     padding: 0.55rem 0.75rem;
@@ -68,7 +68,7 @@ input, button {
     font: inherit;
 }
 
-input {
+input, select {
     color: inherit;
     background: #fff;
 }
@@ -107,4 +107,143 @@ button:disabled {
 
 .form-feedback:empty {
     margin-top: -1rem;
+}
+
+.app-card {
+    width: min(100%, 54rem);
+    align-self: start;
+    margin-top: clamp(0rem, 4vh, 2rem);
+}
+
+.app-card h1 {
+    margin-bottom: 1rem;
+}
+
+.app-card h2 {
+    font-size: 1.35rem;
+}
+
+.app-nav, .nav-links, .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.app-nav, .page-header {
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.app-nav {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #d8e1e8;
+}
+
+.nav-links a, .text-link {
+    color: #075c53;
+    font-weight: 600;
+}
+
+.nav-links a {
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.45rem;
+    text-decoration: none;
+}
+
+.nav-links a:hover, .nav-links a[aria-current="page"] {
+    background: #e5f0ee;
+}
+
+#logout-form {
+    gap: 0;
+}
+
+#logout-form button {
+    width: auto;
+    justify-self: end;
+    border-color: #8095a5;
+    color: #075c53;
+    background: #fff;
+}
+
+#logout-form button:hover:enabled {
+    background: #e5f0ee;
+}
+
+.page-header h2 {
+    margin: 0;
+}
+
+.action-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.45rem;
+    color: #fff;
+    background: #075c53;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.action-link:hover {
+    background: #064b44;
+}
+
+.screen-message {
+    margin: 0 0 1rem;
+    color: #075c53;
+}
+
+.screen-message:empty {
+    margin: 0;
+}
+
+.screen-message.is-error {
+    color: #9d232e;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.users-table th, .users-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid #d8e1e8;
+    overflow-wrap: anywhere;
+}
+
+.users-table th {
+    background: #eef3f8;
+}
+
+.users-table time {
+    white-space: nowrap;
+}
+
+.user-form {
+    max-width: 36rem;
+}
+
+.form-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+}
+
+.field-hint {
+    margin: 0;
+    color: #405b6c;
+    font-size: 0.875rem;
+}
+
+.user-form button {
+    width: fit-content;
 }

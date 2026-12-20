@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/database.php';
+require dirname(__DIR__) . '/app/users.php';
 
 session_name('DolphinCRM');
 session_start([
@@ -15,21 +16,41 @@ header('Cache-Control: no-store');
 
 $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 
-function reply(int $status, string $message): never
+$signedIn = isset($_SESSION['user_id']);
+$isAdmin = $signedIn && ($_SESSION['role'] ?? '') === 'Admin';
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function reply(int $status, string $message, ?string $location = null): never
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=UTF-8');
-    echo json_encode(['message' => $message], JSON_THROW_ON_ERROR);
+    $response = ['message' => $message];
+    if ($location !== null) {
+        $response['location'] = $location;
+    }
+    echo json_encode($response, JSON_THROW_ON_ERROR);
     exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $token = $_POST['csrf_token'] ?? '';
-    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
-        reply(403, 'Refresh the sign-in page and try again.');
+    $action = $_POST['action'] ?? 'login';
+    if ($action === 'add-user' && !$isAdmin) {
+        reply(
+            $signedIn ? 403 : 401,
+            $signedIn ? 'Administrator access is required.' : 'Sign in to continue.'
+        );
     }
 
-    if (($_POST['action'] ?? 'login') === 'logout') {
+    $token = $_POST['csrf_token'] ?? '';
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        reply(403, 'Refresh the page and try again.');
+    }
+
+    if ($action === 'logout') {
         $cookie = session_get_cookie_params();
         $_SESSION = [];
 
@@ -47,6 +68,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         reply(200, 'Signed out.');
+    }
+
+    if ($action === 'add-user') {
+        try {
+            createUser($_POST);
+        } catch (InvalidArgumentException $error) {
+            reply(422, $error->getMessage());
+        } catch (PDOException $error) {
+            if ((int) ($error->errorInfo[1] ?? 0) === 1062) {
+                reply(409, 'A user with this email address already exists.');
+            }
+            error_log($error->getMessage());
+            reply(500, 'Could not add the user. Try again.');
+        }
+
+        reply(201, 'User added successfully.', 'index.php?view=users');
+    }
+
+    if ($action !== 'login') {
+        reply(400, 'This action is unavailable.');
     }
 
     $email = $_POST['email'] ?? '';
@@ -81,6 +122,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     reply(200, 'Signed in successfully.');
 }
+
+$view = $_GET['view'] ?? 'dashboard';
+if (!in_array($view, ['dashboard', 'users', 'new-user'], true)) {
+    $view = 'dashboard';
+}
+if (in_array($view, ['users', 'new-user'], true) && !$isAdmin) {
+    http_response_code($signedIn ? 403 : 401);
+    $view = 'access-denied';
+}
+
+if ($view === 'users') {
+    $usersError = '';
+    try {
+        $users = listUsers();
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        $usersError = 'Could not load the Users list. Try again.';
+        http_response_code(500);
+    }
+}
 ?>
 <!doctype html>
 <html lang="en">
@@ -92,24 +153,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <script src="login.js" defer></script>
 </head>
 <body>
-    <main class="login-card">
+    <main class="login-card<?= $signedIn ? ' app-card' : '' ?>">
         <h1>Dolphin CRM</h1>
         <section id="screen" aria-labelledby="screen-title">
-            <?php if (isset($_SESSION['user_id'])): ?>
-                <h2 id="screen-title">Dashboard</h2>
-                <p class="sign-in-status">Signed in successfully.</p>
-                <form id="logout-form" method="post" action="index.php">
-                    <input type="hidden" name="action" value="logout">
-                    <input type="hidden" name="csrf_token"
-                        value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-                    <button type="submit">Log out</button>
-                    <p class="form-feedback" role="status"></p>
-                </form>
+            <?php if ($signedIn): ?>
+                <nav class="app-nav" aria-label="Main navigation">
+                    <div class="nav-links">
+                        <a href="index.php" data-view<?= $view === 'dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
+                        <?php if ($isAdmin): ?>
+                            <a href="index.php?view=users" data-view<?= in_array($view, ['users', 'new-user'], true) ? ' aria-current="page"' : '' ?>>Users</a>
+                        <?php endif; ?>
+                    </div>
+                    <form id="logout-form" method="post" action="index.php">
+                        <input type="hidden" name="action" value="logout">
+                        <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
+                        <button type="submit">Log out</button>
+                        <p class="form-feedback" role="status"></p>
+                    </form>
+                </nav>
+                <p id="screen-message" class="screen-message" role="status"></p>
+
+                <?php if ($view === 'users'): ?>
+                    <?php require dirname(__DIR__) . '/app/views/users.php'; ?>
+                <?php elseif ($view === 'new-user'): ?>
+                    <?php require dirname(__DIR__) . '/app/views/new-user.php'; ?>
+                <?php elseif ($view === 'access-denied'): ?>
+                    <h2 id="screen-title">Access denied</h2>
+                    <p>Administrator access is required to manage users.</p>
+                <?php else: ?>
+                    <h2 id="screen-title">Dashboard</h2>
+                    <p class="sign-in-status">Signed in successfully.</p>
+                <?php endif; ?>
             <?php else: ?>
                 <h2 id="screen-title">Sign in</h2>
                 <form id="login-form" method="post" action="index.php">
-                    <input type="hidden" name="csrf_token"
-                        value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
                     <div class="form-field">
                         <label for="email">Email address</label>
                         <input id="email" name="email" type="email" autocomplete="username" required>
