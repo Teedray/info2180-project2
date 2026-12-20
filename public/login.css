@@ -1,0 +1,110 @@
+:root {
+    color-scheme: light;
+    font-family: system-ui, sans-serif;
+    color: #162a3c;
+    background: #eef3f8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    margin: 0;
+    padding: 1.25rem;
+    background: radial-gradient(ellipse at top, #deedf0, #f3f6fa 70%);
+}
+
+.login-card {
+    width: min(100%, 26rem);
+    padding: clamp(1.5rem, 5vw, 2.25rem);
+    border: 1px solid #d8e1e8;
+    border-top: 0.25rem solid #087567;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 1rem 2.5rem #1a405a14;
+}
+
+h1 {
+    margin: 0 0 1.75rem;
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+}
+
+h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    line-height: 1.4;
+}
+
+form, .form-field {
+    display: grid;
+}
+
+form {
+    gap: 1rem;
+}
+
+.form-field {
+    gap: 0.4rem;
+}
+
+label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+input, button {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #8095a5;
+    border-radius: 0.45rem;
+    font: inherit;
+}
+
+input {
+    color: inherit;
+    background: #fff;
+}
+
+button {
+    border-color: #075c53;
+    color: #fff;
+    background: #075c53;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+button:hover:enabled {
+    background: #064b44;
+}
+
+button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+:focus-visible {
+    outline: 3px solid #087567;
+    outline-offset: 3px;
+}
+
+.form-feedback, .sign-in-status {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.form-feedback {
+    color: #9d232e;
+    font-size: 0.9rem;
+}
+
+.form-feedback:empty {
+    margin-top: -1rem;
+}
