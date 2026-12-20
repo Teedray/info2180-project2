@@ -95,7 +95,7 @@ button:disabled {
     outline-offset: 3px;
 }
 
-.form-feedback, .sign-in-status {
+.form-feedback {
     margin: 0;
     line-height: 1.5;
 }
@@ -208,23 +208,23 @@ button:disabled {
     overflow-x: auto;
 }
 
-.users-table {
+.data-table {
     width: 100%;
     border-collapse: collapse;
     text-align: left;
 }
 
-.users-table th, .users-table td {
+.data-table th, .data-table td {
     padding: 0.75rem;
     border-bottom: 1px solid #d8e1e8;
     overflow-wrap: anywhere;
 }
 
-.users-table th {
+.data-table th {
     background: #eef3f8;
 }
 
-.users-table time {
+.data-table time {
     white-space: nowrap;
 }
 
@@ -246,4 +246,52 @@ button:disabled {
 
 .user-form button {
     width: fit-content;
+}
+
+.contact-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid #d8e1e8;
+}
+
+.contact-filters a {
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.45rem;
+    color: #405b6c;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.contact-filters a:hover, .contact-filters a[aria-current="page"] {
+    color: #075c53;
+    background: #e5f0ee;
+}
+
+.contacts-table .empty-row {
+    padding: 1.25rem 0.75rem;
+    color: #405b6c;
+    text-align: center;
+}
+
+.contact-type {
+    display: inline-block;
+    padding: 0.25rem 0.45rem;
+    border-radius: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.contact-type.sales-lead {
+    color: #214969;
+    background: #e3eff8;
+}
+
+.contact-type.support {
+    color: #775222;
+    background: #f7efe2;
 }

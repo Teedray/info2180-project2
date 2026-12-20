@@ -9,7 +9,7 @@
     <p>No users found.</p>
 <?php else: ?>
     <div class="table-scroll" tabindex="0">
-        <table class="users-table" aria-labelledby="screen-title">
+        <table class="data-table" aria-labelledby="screen-title">
             <thead>
                 <tr>
                     <th scope="col">Name</th>

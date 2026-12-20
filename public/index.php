@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/database.php';
 require dirname(__DIR__) . '/app/users.php';
+require dirname(__DIR__) . '/app/contacts.php';
 
 session_name('DolphinCRM');
 session_start([
@@ -124,12 +125,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $view = $_GET['view'] ?? 'dashboard';
-if (!in_array($view, ['dashboard', 'users', 'new-user'], true)) {
+if (!in_array($view, ['dashboard', 'users', 'new-user', 'contact', 'new-contact'], true)) {
     $view = 'dashboard';
 }
 if (in_array($view, ['users', 'new-user'], true) && !$isAdmin) {
     http_response_code($signedIn ? 403 : 401);
     $view = 'access-denied';
+}
+if (in_array($view, ['contact', 'new-contact'], true) && !$signedIn) {
+    http_response_code(401);
 }
 
 if ($view === 'users') {
@@ -139,6 +143,22 @@ if ($view === 'users') {
     } catch (PDOException $error) {
         error_log($error->getMessage());
         $usersError = 'Could not load the Users list. Try again.';
+        http_response_code(500);
+    }
+}
+
+if ($signedIn && $view === 'dashboard') {
+    $contactFilter = $_GET['filter'] ?? 'all';
+    if (!is_string($contactFilter) || !isset(CONTACT_FILTERS[$contactFilter])) {
+        $contactFilter = 'all';
+    }
+
+    $contactsError = '';
+    try {
+        $contacts = listContacts($contactFilter, (int) $_SESSION['user_id']);
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        $contactsError = 'Could not load contacts. Try again.';
         http_response_code(500);
     }
 }
@@ -180,9 +200,12 @@ if ($view === 'users') {
                 <?php elseif ($view === 'access-denied'): ?>
                     <h2 id="screen-title">Access denied</h2>
                     <p>Administrator access is required to manage users.</p>
+                <?php elseif ($view === 'contact' || $view === 'new-contact'): ?>
+                    <h2 id="screen-title"><?= $view === 'contact' ? 'Contact Details' : 'New Contact' ?></h2>
+                    <p>This screen is under development.</p>
+                    <a class="text-link" href="index.php" data-view>Back to Dashboard</a>
                 <?php else: ?>
-                    <h2 id="screen-title">Dashboard</h2>
-                    <p class="sign-in-status">Signed in successfully.</p>
+                    <?php require dirname(__DIR__) . '/app/views/dashboard.php'; ?>
                 <?php endif; ?>
             <?php else: ?>
                 <h2 id="screen-title">Sign in</h2>
