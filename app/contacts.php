@@ -55,6 +55,52 @@ function updateContact(int $id, string $action, int $userId): void
     }
 }
 
+function listContactNotes(int $id): array
+{
+    $statement = database()->prepare(
+        "SELECT n.comment, n.created_at, CONCAT(u.firstname, ' ', u.lastname) AS author
+         FROM notes n JOIN users u ON u.id = n.created_by
+         WHERE n.contact_id = :id ORDER BY n.created_at DESC, n.id DESC"
+    );
+    $statement->execute(['id' => $id]);
+    return $statement->fetchAll();
+}
+
+function addContactNote(int $id, mixed $input, int $userId): void
+{
+    $comment = is_string($input) ? trim($input) : '';
+    if ($comment === '' || preg_match('/^\s*$/u', $comment) === 1) {
+        throw new InvalidArgumentException('Enter a note before saving.');
+    }
+    if (strlen($comment) > 65535 || preg_match('//u', $comment) !== 1) {
+        throw new InvalidArgumentException('Enter a valid note within the maximum length.');
+    }
+
+    $connection = database();
+    $connection->beginTransaction();
+    try {
+        $contact = $connection->prepare('SELECT id FROM contacts WHERE id = :id FOR UPDATE');
+        $contact->execute(['id' => $id]);
+        if (!$contact->fetch()) {
+            throw new OutOfBoundsException('Contact not found.');
+        }
+        $note = $connection->prepare(
+            'INSERT INTO notes (contact_id, comment, created_by) VALUES (:id, :comment, :user_id)'
+        );
+        $note->execute(['id' => $id, 'comment' => $comment, 'user_id' => $userId]);
+        $touch = $connection->prepare(
+            'UPDATE contacts SET updated_at = CURRENT_TIMESTAMP(6) WHERE id = :id'
+        );
+        $touch->execute(['id' => $id]);
+        $connection->commit();
+    } catch (Throwable $error) {
+        if ($connection->inTransaction()) {
+            $connection->rollBack();
+        }
+        throw $error;
+    }
+}
+
 function listContacts(string $filter, int $userId): array
 {
     [$where, $parameters] = match ($filter) {

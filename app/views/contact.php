@@ -33,4 +33,30 @@
             </div>
         <?php endforeach; ?>
     </dl>
+    <section class="contact-notes" aria-labelledby="contact-notes-title">
+        <h3 id="contact-notes-title">Notes</h3>
+        <?php if (!$notes): ?>
+            <p>No notes yet.</p>
+        <?php endif; ?>
+        <?php foreach ($notes as $note): ?>
+            <article class="contact-note">
+                <h4><?= escape($note['author']) ?></h4>
+                <p><?= escape($note['comment']) ?></p>
+                <time datetime="<?= escape(str_replace(' ', 'T', $note['created_at'])) ?>">
+                    <?= escape($note['created_at']) ?>
+                </time>
+            </article>
+        <?php endforeach; ?>
+        <form method="post" action="index.php" data-contact-action>
+            <input type="hidden" name="action" value="add-contact-note">
+            <input type="hidden" name="contact_id" value="<?= (int) $contact['id'] ?>">
+            <input type="hidden" name="csrf_token" value="<?= escape($_SESSION['csrf_token']) ?>">
+            <div class="form-field">
+                <label for="contact-note">Add a note</label>
+                <textarea id="contact-note" name="comment" rows="4" required></textarea>
+            </div>
+            <button type="submit">Add Note</button>
+            <p class="form-feedback" role="status"></p>
+        </form>
+    </section>
 <?php endif; ?>

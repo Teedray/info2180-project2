@@ -295,3 +295,46 @@ button:disabled {
     color: #775222;
     background: #f7efe2;
 }
+
+.contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.contact-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #d8e1e8;
+}
+
+.contact-details dt {
+    font-weight: 600;
+}
+
+.contact-details dd {
+    margin: 0.25rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.contact-note {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #d8e1e8;
+}
+
+.contact-note p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.contact-notes form {
+    margin-top: 1rem;
+}
+
+.contact-notes textarea {
+    width: 100%;
+    font: inherit;
+    resize: vertical;
+}

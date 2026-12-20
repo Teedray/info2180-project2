@@ -39,7 +39,7 @@ function reply(int $status, string $message, ?string $location = null): never
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? 'login';
-    $contactAction = in_array($action, ['assign-contact', 'switch-contact-type'], true);
+    $contactAction = in_array($action, ['assign-contact', 'switch-contact-type', 'add-contact-note'], true);
     if ($contactAction && !$signedIn) {
         reply(401, 'Sign in to continue.');
     }
@@ -94,7 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($contactAction) {
         try {
             $id = contactId($_POST['contact_id'] ?? null);
-            updateContact($id, $action, (int) $_SESSION['user_id']);
+            $userId = (int) $_SESSION['user_id'];
+            if ($action === 'add-contact-note') {
+                addContactNote($id, $_POST['comment'] ?? null, $userId);
+            } else {
+                updateContact($id, $action, $userId);
+            }
         } catch (InvalidArgumentException $error) {
             reply(422, $error->getMessage());
         } catch (OutOfBoundsException $error) {
@@ -103,8 +108,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             error_log($error->getMessage());
             reply(500, 'Could not update the contact. Try again.');
         }
-        $message = $action === 'assign-contact' ? 'Contact assigned to you.' : 'Contact type updated.';
-        reply(200, $message, 'index.php?view=contact&id=' . $id);
+        $message = match ($action) {
+            'assign-contact' => 'Contact assigned to you.',
+            'switch-contact-type' => 'Contact type updated.',
+            'add-contact-note' => 'Note added.',
+        };
+        reply($action === 'add-contact-note' ? 201 : 200, $message, 'index.php?view=contact&id=' . $id);
     }
 
     if ($action !== 'login') {
@@ -171,6 +180,7 @@ if ($signedIn && $view === 'contact') {
     $contactError = '';
     try {
         $contact = findContact(contactId($_GET['id'] ?? null));
+        $notes = listContactNotes((int) $contact['id']);
     } catch (InvalidArgumentException $error) {
         http_response_code(400);
         $contactError = $error->getMessage();
