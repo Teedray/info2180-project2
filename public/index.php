@@ -29,6 +29,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         reply(403, 'Refresh the sign-in page and try again.');
     }
 
+    if (($_POST['action'] ?? 'login') === 'logout') {
+        $cookie = session_get_cookie_params();
+        $_SESSION = [];
+
+        if (!session_destroy()) {
+            reply(500, 'Could not sign out. Try again.');
+        }
+
+        setcookie(session_name(), '', [
+            'expires' => time() - 3600,
+            'path' => $cookie['path'],
+            'domain' => $cookie['domain'],
+            'secure' => $cookie['secure'],
+            'httponly' => $cookie['httponly'],
+            'samesite' => $cookie['samesite'],
+        ]);
+
+        reply(200, 'Signed out.');
+    }
+
     $email = $_POST['email'] ?? '';
     $password = $_POST['password'] ?? '';
     if (!is_string($email) || !filter_var(trim($email), FILTER_VALIDATE_EMAIL)
@@ -78,6 +98,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if (isset($_SESSION['user_id'])): ?>
                 <h2 id="screen-title">Dashboard</h2>
                 <p class="sign-in-status">Signed in successfully.</p>
+                <form id="logout-form" method="post" action="index.php">
+                    <input type="hidden" name="action" value="logout">
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit">Log out</button>
+                    <p class="form-feedback" role="status"></p>
+                </form>
             <?php else: ?>
                 <h2 id="screen-title">Sign in</h2>
                 <form id="login-form" method="post" action="index.php">
