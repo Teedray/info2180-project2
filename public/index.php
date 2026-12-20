@@ -39,16 +39,16 @@ function reply(int $status, string $message, ?string $location = null): never
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? 'login';
+    $contactAction = in_array($action, ['assign-contact', 'switch-contact-type', 'add-contact-note'], true);
+    if (($contactAction || $action === 'add-contact') && !$signedIn) {
+        reply(401, 'Sign in to continue.');
+    }
     if ($action === 'add-user' && !$isAdmin) {
         reply(
             $signedIn ? 403 : 401,
             $signedIn ? 'Administrator access is required.' : 'Sign in to continue.'
         );
     }
-    if ($action === 'add-contact' && !$signedIn) {
-        reply(401, 'Sign in to continue.');
-    }
-
     $token = $_POST['csrf_token'] ?? '';
     if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
         reply(403, 'Refresh the page and try again.');
@@ -101,6 +101,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         reply(201, 'Contact added successfully.', 'index.php');
+    }
+
+    if ($contactAction) {
+        try {
+            $id = contactId($_POST['contact_id'] ?? null);
+            $userId = (int) $_SESSION['user_id'];
+            if ($action === 'add-contact-note') {
+                addContactNote($id, $_POST['comment'] ?? null, $userId);
+            } else {
+                updateContact($id, $action, $userId);
+            }
+        } catch (InvalidArgumentException $error) {
+            reply(422, $error->getMessage());
+        } catch (OutOfBoundsException $error) {
+            reply(404, $error->getMessage());
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            reply(500, 'Could not update the contact. Try again.');
+        }
+        $message = match ($action) {
+            'assign-contact' => 'Contact assigned to you.',
+            'switch-contact-type' => 'Contact type updated.',
+            'add-contact-note' => 'Note added.',
+        };
+        reply($action === 'add-contact-note' ? 201 : 200, $message, 'index.php?view=contact&id=' . $id);
     }
 
     if ($action !== 'login') {
@@ -165,6 +190,24 @@ if ($view === 'users' || ($signedIn && $view === 'new-contact')) {
     }
 }
 
+if ($signedIn && $view === 'contact') {
+    $contactError = '';
+    try {
+        $contact = findContact(contactId($_GET['id'] ?? null));
+        $notes = listContactNotes((int) $contact['id']);
+    } catch (InvalidArgumentException $error) {
+        http_response_code(400);
+        $contactError = $error->getMessage();
+    } catch (OutOfBoundsException $error) {
+        http_response_code(404);
+        $contactError = $error->getMessage();
+    } catch (PDOException $error) {
+        error_log($error->getMessage());
+        http_response_code(500);
+        $contactError = 'Could not load the contact. Try again.';
+    }
+}
+
 if ($signedIn && $view === 'dashboard') {
     $contactFilter = $_GET['filter'] ?? 'all';
     if (!is_string($contactFilter) || !isset(CONTACT_FILTERS[$contactFilter])) {
@@ -221,9 +264,7 @@ if ($signedIn && $view === 'dashboard') {
                 <?php elseif ($view === 'new-contact'): ?>
                     <?php require dirname(__DIR__) . '/app/views/new-contact.php'; ?>
                 <?php elseif ($view === 'contact'): ?>
-                    <h2 id="screen-title">Contact Details</h2>
-                    <p>This screen is under development.</p>
-                    <a class="text-link" href="index.php" data-view>Back to Dashboard</a>
+                    <?php require dirname(__DIR__) . '/app/views/contact.php'; ?>
                 <?php else: ?>
                     <?php require dirname(__DIR__) . '/app/views/dashboard.php'; ?>
                 <?php endif; ?>

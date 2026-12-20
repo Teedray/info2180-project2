@@ -91,7 +91,9 @@ screen.addEventListener('submit', async (event) => {
     let successMessage = '';
 
     try {
-        const response = await fetch(form.action, {
+        // A hidden field named "action" can shadow the form's action property.
+        const actionUrl = form.getAttribute('action') || window.location.href;
+        const response = await fetch(actionUrl, {
             method: 'POST',
             body: new FormData(form),
         });
@@ -103,6 +105,9 @@ screen.addEventListener('submit', async (event) => {
         }
 
         successMessage = result.message;
+        if (form.matches('[data-contact-action]') && (!form.isConnected || pendingView)) {
+            return;
+        }
         await loadView(result.location ?? window.location.pathname, {
             historyMode: result.location ? 'push' : 'replace',
             message: result.location ? result.message : '',
